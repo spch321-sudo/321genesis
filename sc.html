@@ -5990,7 +5990,7 @@ const S = ST321.init({
       dark: 0,          // 深色
       sc: 0,            // 簡體
       role: '',         // 入口角色
-      voice: 'yunfan',  // 語音
+      voice: 'xiaochen',  // 語音
       rate: 0,          // 語速 -3 ~ +3
       human: 1,         // 真人語音
       follow: 1,        // 朗讀時自動捲動
@@ -9506,7 +9506,7 @@ function gnElFor(seg){
 TTS321.init({
   worker: SVC.tts,
   voices: TTS_VOICES,
-  defaultVoice: 'yunfan',
+  defaultVoice: 'xiaochen',
   lang: 'zh-TW',
   sil: TTS_SIL,
   chunk: { punct:'。！？；\n', min:110, max:300 },
@@ -12468,7 +12468,7 @@ var PRON321 = (function () {
   function apply() {
     try {
       if (S.set.voicePicked) return;
-      const want = S.set.sc ? 'yunfan' : 'yunjhe';
+      const want = 'xiaochen';
       if (!TTS_VOICES[want]) return;
       if (S.set.voice !== want && (!S.set.voice || S.set.voice === 'yunfan' || S.set.voice === 'yunjhe')) S.set.voice = want;
     } catch (e) {}
@@ -14337,5 +14337,6 @@ var PRON321 = (function () {
   };
 })();
 </script>
+<script src="bgm321.js?v=bg1221"></script>
 </body>
 </html>
