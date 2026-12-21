@@ -6879,7 +6879,7 @@ function vMe(){
       <span class="t">使用真人語音<br><span class="xs muted">關閉則使用裝置內建語音（離線可用）</span></span></div>
     <p class="eyebrow" style="margin-top:14px">語速</p><div class="row">
       ${[[-2,'慢'],[-1,'稍慢'],[0,'正常'],[1,'稍快'],[2,'快']].map(r =>
-        `<button class="pill ${S.set.rate == r[0] ? 'on' : ''}" onclick="S.set.rate=${r[0]};save();render()">${r[1]}</button>`).join('')}
+        `<button class="pill ${S.set.rate == r[0] ? 'on' : ''}" onclick="S.set.rate=${r[0]};save();ttsRateSyncAll();render()">${r[1]}</button>`).join('')}
     </div>
     <div class="hr"></div>
     <button class="btn" onclick="voiceSheet()">更多設定</button></div>
@@ -8108,6 +8108,27 @@ var TTS321 = (function () {
     return (r >= 0 ? '+' : '') + (r * 5) + '%';
   }
 
+  /* sp1222：真人語音一律以正常語速（+0%）向雲端合成，同一句話不論語速共用一份錄音與快取；
+     快慢改由本機 playbackRate 調整（音調不變）。倍率由 rateAttr() 解析，不硬編。 */
+  function applyRate(a) {
+    try {
+      var p = parseFloat(rateAttr()), f = 1 + (isFinite(p) ? p : 0) / 100;
+      if (!(f > 0)) f = 1;
+      a.defaultPlaybackRate = f; a.playbackRate = f;
+      a.preservesPitch = true; a.webkitPreservesPitch = true; a.mozPreservesPitch = true;
+    } catch (e) {}
+  }
+  /* 使用者在設定裡改語速：立刻套到兩個播放器；播放中的那個重新武裝看門狗（依新語速算長度） */
+  function rateSync() {
+    try {
+      if (!AUP) return;
+      for (var i = 0; i < AUP.length; i++) {
+        applyRate(AUP[i]);
+        try { if (!AUP[i].paused && typeof AUP[i].onplaying === 'function') AUP[i].onplaying(); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
   /* ── 破音字表：繁體 pattern 自動展開簡體 ──────────────────────────────
    * 學神神學的教訓：SAYFIX 全是繁體 pattern，簡體模式下畫面文字已經是簡體，
    * 整張表比對不到——902 處校正有 733 處對簡體讀者完全失效。
@@ -8285,7 +8306,7 @@ var TTS321 = (function () {
   function cacheHave(units, cb) {
     units = units || [];
     if (!units.length) return cb(0, 0);
-    var pre = voiceName() + '|' + rateAttr() + '|';
+    var pre = voiceName() + '|+0%|';   /* sp1222 */
     db(function (d) {
       if (!d) return cb(0, units.length);
       try {
@@ -8332,7 +8353,7 @@ var TTS321 = (function () {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        voice: voiceName(), rate: rateAttr(),
+        voice: voiceName(), rate: '+0%',   /* sp1222 */
         sil: C.sil.s, silc: C.sil.c, sile: C.sil.e, text: text
       })
     }).then(function (res) {
@@ -8342,7 +8363,7 @@ var TTS321 = (function () {
   }
 
   function fetchAudio(piece, quick, bulk) {
-    var key = voiceName() + '|' + rateAttr() + '|' + piece;
+    var key = voiceName() + '|+0%|' + piece;   /* sp1222 */
     return new Promise(function (resolve, reject) {
       cacheGet(key, function (hit) {
         if (hit) return resolve(hit);
@@ -8381,7 +8402,7 @@ var TTS321 = (function () {
       AUP = [];
       for (var i = 0; i < 2; i++) {
         var a = new Audio();
-        a.preload = 'auto'; a.loop = false;
+        a.preload = 'auto'; a.loop = false; applyRate(a);
         a.setAttribute('playsinline', '');
         a.addEventListener('play', function () { mediaState('playing'); });
         a.addEventListener('pause', function () { if (!SPK.on) mediaState('paused'); });
@@ -8683,6 +8704,7 @@ var TTS321 = (function () {
     PL.i = k; SPK.i = k;
     var els = pair(), a = els[PL.cur];
     PL.need = null; clearWd2();
+    applyRate(a);   /* sp1222：設 src 之前套語速 */
     a.src = URL.createObjectURL(b);
     /* 看門狗：音檔放完卻沒有 ended（某些系統暫停了頁面）時，依實際長度（含語速）＋5 秒推進到下一句 */
     function armWd() {
@@ -8717,7 +8739,7 @@ var TTS321 = (function () {
     var nb = PL.blobs[k + 1];
     if (nb) {
       var nx = els[1 - PL.cur];
-      try { nx.src = URL.createObjectURL(nb); nx.load(); } catch (e) {}
+      try { applyRate(nx); nx.src = URL.createObjectURL(nb); nx.load(); } catch (e) {}
     }
   }
 
@@ -9149,6 +9171,7 @@ var TTS321 = (function () {
     step: step,
     toggleFollow: toggleFollow,
     rebind: rebind,
+    rateSync: rateSync,             /* sp1222 */
     prefetch: prefetch,
     warmUp: warmUp,
     chunks: chunks,
@@ -11722,7 +11745,7 @@ function voiceSheet(){
   });
   h += `</div><p class="eyebrow" style="margin-top:16px">語速</p><div class="row">`;
   [['-2','慢'],['-1','稍慢'],['0','正常'],['1','稍快'],['2','快']].forEach(r => {
-    h += `<button class="pill ${S.set.rate == r[0] ? 'on' : ''}" onclick="S.set.rate=${r[0]};save();voiceSheet()">${r[1]}</button>`;
+    h += `<button class="pill ${S.set.rate == r[0] ? 'on' : ''}" onclick="S.set.rate=${r[0]};save();ttsRateSyncAll();voiceSheet()">${r[1]}</button>`;
   });
   h += `</div>
     <div class="hr"></div>
@@ -14337,6 +14360,12 @@ var PRON321 = (function () {
   };
 })();
 </script>
-<script src="bgm321.js?v=bg1221h"></script>
+<script src="bgm321.js?v=bg1221h-sp1222"></script>
+<script id="RATE321">/* sp1222：語速改在手機端調整（playbackRate）；設定裡一改就立刻套到播放中的元素 */
+function ttsRateSyncAll(){
+  try { if (typeof TTS321 !== "undefined" && TTS321 && typeof TTS321.rateSync === "function") TTS321.rateSync(); } catch (e) {}
+  try { if (typeof ttsRateSync === "function") ttsRateSync(); } catch (e) {}
+}
+</script>
 </body>
 </html>
