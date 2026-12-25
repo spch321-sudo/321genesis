@@ -6227,6 +6227,7 @@ function vToday(){
       <small style="margin-top:9px">${nx ? '下一步 · ' + (st.length + 1) + ' ' + nx[0] + '｜' + nx[1] : '八步已走完　願你繼續繁殖'}</small>
     </button>
   </div>`;
+  if (typeof memHome === 'function') h += memHome();
 
   if (dl.length) h += `<div class="card" style="border-color:var(--brass)">
     <p class="eyebrow" style="color:var(--brass)">今天要複習</p>
@@ -6337,6 +6338,7 @@ function tglL(i, ref){ OPENL[i] = OPENL[i] ? 0 : 1; openV(ref); }
 
 /* ===== 課程 ===== */
 function vCourse(){
+  if (R.ch === 99) return vSelfFinal();
   if (!R.ch){
     setTitle('課程', false);
     let h = `<div class="sect"><p class="eyebrow">五十講</p><h2 class="big">一章一講，走完全卷。</h2></div>`;
@@ -6347,16 +6349,18 @@ function vCourse(){
         <span style="flex:1"><b>${esc(c.t)}</b><span class="s">${esc(c.sub)}</span>
         ${st ? `<span class="done">● ${st}/8 步</span>` : ''}</span></button>`;
     });
+    h += `<button class="chrow" onclick="go('course',99)"><span class="chn">✓</span><span style="flex:1"><b>全卷結業自評</b><span class="s">50章結業測驗與作業</span>${asRoot().ch[99] && asRoot().ch[99].quiz ? '<span class="done">● 已交卷</span>' : ''}</span></button>`;
     return h;
   }
   const n = R.ch, m = meta(n);
   setTitle('創世記 ' + n + ' 章', false);
-  const tabs = [['card','卡片'],['core','核心'],['group','小組'],['serm','講章'],['lesson','講義'],['prac','操練'],['safe','把關']];
+  const tabs = [['card','卡片'],['core','核心'],['group','小組'],['serm','講章'],['lesson','講義'],['prac','操練'],['safe','把關'],['self','自評'],['mem','記憶']];
   const cur = R.sub || 'card';
   let h = `<div class="sect"><p class="eyebrow">第 ${n} 章 · ${esc(m.arc)}　${esc(m.lv)}級</p>
     <h2 class="big">${esc(m.t)}</h2><p class="sm muted" style="margin:-8px 0 14px">${esc(m.sub)}</p>
     <div class="row">${tabs.map(t => `<button class="pill ${cur === t[0] ? 'on' : ''}" onclick="go('course',${n},'${t[0]}')">${t[1]}</button>`).join('')}</div></div>`;
-  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe }[cur] || cCard)(n, m);
+  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe, self:cSelf, mem:(typeof cMem === 'function' ? cMem : cCard) }[cur] || cCard)(n, m);
+  if (cur === 'lesson' && typeof memTeaser === 'function') h += memTeaser(n);
   h += `<div class="hr"></div><div class="row">
     ${n > 1 ? `<button class="btn" onclick="go('course',${n - 1})">‹ 第${n - 1}章</button>` : ''}
     ${n < 50 ? `<button class="btn" onclick="go('course',${n + 1})">第${n + 1}章 ›</button>` : ''}
@@ -14361,6 +14365,9 @@ var PRON321 = (function () {
   };
 })();
 </script>
+<script src="chat321.js?v=ch1225"></script>
+<script src="assess321.js?v=as1224"></script>
+<script src="mem321.js?v=mem1224"></script>
 <script src="bgm321.js?v=bg1221h-sp1222"></script>
 <script id="RATE321">/* sp1222：語速改在手機端調整（playbackRate）；設定裡一改就立刻套到播放中的元素 */
 function ttsRateSyncAll(){
