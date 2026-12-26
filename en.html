@@ -4847,7 +4847,7 @@ function mx_strBytes(s){const a=new Uint8Array(s.length);for(let i=0;i<s.length;
     if (!b) return saveImg();
     const f = new File([b], fileBase() + (b.type === 'image/jpeg' ? '.jpg' : '.png'), { type: b.type === 'image/jpeg' ? 'image/jpeg' : 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], text: sc(verseText() + (item.ref ? '\n—— ' + item.ref : '')) }); return; }
+      try { await navigator.share({ files: [f] }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     saveImg();
@@ -11452,10 +11452,7 @@ var CARD321 = (function () {
       try {
         var f = new File([b], fileName(), { type: 'image/png' });
         if (!navigator.canShare || !navigator.canShare({ files: [f] })) return save();
-        navigator.share({
-          files: [f],
-          text: (ST.text || '') + (ST.ref ? '\n——' + ST.ref : '')
-        })['catch'](function () {});
+        navigator.share({ files: [f] })['catch'](function () {});
       } catch (e) { save(); }
     });
   }
