@@ -6870,6 +6870,8 @@ function vMe(){
   <div class="card"><p class="eyebrow">進度</p>
     <p style="margin:0 0 6px">已開始 <b>${startedCh()}</b> 章　·　走完八步 <b>${doneCh()}</b> 章</p>
     <p class="sm muted" style="margin:0">複習中 ${Object.keys(S.mem).length} 節　·　筆記 ${Object.keys(S.notes).filter(k => S.notes[k]).length} 則</p></div>
+  <button class="chrow" onclick="try{ECO321.open()}catch(e){}"><span class="chn">🧩</span>
+    <span style="flex:1"><b>更多 321 App</b><span class="s">講義、靈修、生活操練、神學……全部 321 App 都在這裡</span></span></button>
   <button class="chrow" onclick="go('me',0,'marks')"><span class="chn">✍</span>
     <span style="flex:1"><b>我的畫線與領受</b><span class="s">${Object.keys(S.mk).length} 處畫線　·　${Object.keys(S.mk).filter(k=>mkNote(k)).length} 則領受</span></span></button>
   <button class="chrow" onclick="go('me',0,'sage')"><span class="chn">✨</span>
@@ -14373,5 +14375,7 @@ function ttsRateSyncAll(){
 }
 </script>
 <script src="geobook321.js?v=geo1226"></script>
+<script src="eco321.js?v=eco1230"></script>
+<script>/* 生態系：從互動聖經用 #ch=N 連過來，直接打開那一章 */try{ECO321.arrive(function(n){try{if(n>=1&&typeof go==='function'&&D&&D.ch&&n<=D.ch.length)go('course',n);}catch(e){}});}catch(e){}</script>
 </body>
 </html>
