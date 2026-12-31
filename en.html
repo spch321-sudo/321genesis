@@ -6096,7 +6096,7 @@ function memGrade(n, ok){
   r.due = Date.now() + (ok ? GAPS[r.box] : 0.4) * DAY;
   save();
 }
-const due = () => Object.keys(S.mem).filter(n => S.mem[n].due <= Date.now()).map(Number);
+const due = () => Object.keys(S.mem).filter(k => +k > 0).filter(n => S.mem[n].due <= Date.now()).map(Number);
 function blank(t, seed){
   const ch = [...t], idx = [];
   ch.forEach((c, i) => { if (/[\u4e00-\u9fa5]/.test(c)) idx.push(i); });
@@ -6234,6 +6234,7 @@ function vToday(){
       <small style="margin-top:9px">${nx ? 'Next step · ' + (st.length + 1) + ' ' + nx[0] + '｜' + nx[1] : 'Eight steps done - now go and multiply'}</small>
     </button>
   </div>`;
+  if (typeof memHome === 'function') h += memHome();
 
   if (dl.length) h += `<div class="card" style="border-color:var(--brass)">
     <p class="eyebrow" style="color:var(--brass)">To review today</p>
@@ -6358,12 +6359,13 @@ function vCourse(){
   }
   const n = R.ch, m = meta(n);
   setTitle('Genesis ' + n + ' ', false);
-  const tabs = [['card','Card'],['core','Core'],['group','Group'],['serm','Sermon'],['lesson','Lesson'],['prac','Practice'],['safe','Check']];
+  const tabs = [['card','Card'],['core','Core'],['group','Group'],['serm','Sermon'],['lesson','Lesson'],['prac','Practice'],['safe','Check'],['mem','Memory']];
   const cur = R.sub || 'card';
   let h = `<div class="sect"><p class="eyebrow">Chapter ${n} · ${esc(m.arc)} · Level ${esc(m.lv)}</p>
     <h2 class="big">${esc(m.t)}</h2><p class="sm muted" style="margin:-8px 0 14px">${esc(m.sub)}</p>
     <div class="row">${tabs.map(t => `<button class="pill ${cur === t[0] ? 'on' : ''}" onclick="go('course',${n},'${t[0]}')">${t[1]}</button>`).join('')}</div></div>`;
-  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe }[cur] || cCard)(n, m);
+  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe, mem:(typeof cMem === 'function' ? cMem : cCard) }[cur] || cCard)(n, m);
+  if (cur === 'lesson' && typeof memTeaser === 'function') h += memTeaser(n);
   h += `<div class="hr"></div><div class="row">
     ${n > 1 ? `<button class="btn" onclick="go('course',${n - 1})">&lsaquo; Chapter ${n - 1}</button>` : ''}
     ${n < 50 ? `<button class="btn" onclick="go('course',${n + 1})">Chapter ${n + 1} &rsaquo;</button>` : ''}
@@ -6789,7 +6791,7 @@ function vTools(){
   <button class="chrow" onclick="go('tools',0,'map')"><span class="chn">M</span>
     <span style="flex:1"><b>Whole-Book Terrain Map</b><span class="s">Four falls, four graces, one narrowing line</span></span></button>
   <button class="chrow" onclick="go('tools',0,'review')"><span class="chn">R</span>
-    <span style="flex:1"><b>Memory Verses</b><span class="s">${dl ? 'Today ' + dl + ' verses due' : 'Nothing due right now'}　· total ${Object.keys(S.mem).length} verses</span></span></button>
+    <span style="flex:1"><b>Memory Verses</b><span class="s">${dl ? 'Today ' + dl + ' verses due' : 'Nothing due right now'}　· total ${Object.keys(S.mem).filter(k => +k > 0).length} verses</span></span></button>
   <button class="chrow" onclick="go('tools',0,'safeall')"><span class="chn">✓</span>
     <span style="flex:1"><b>Pulpit safety overview</b><span class="s">fifty chapters of pulpit failure points, all in one place</span></span></button>`;
 }
@@ -6850,13 +6852,13 @@ function vSafeAll(){
 function vReview(){
   setTitle('Memory Verses', false);
   const dl = due();
-  if (!Object.keys(S.mem).length)
+  if (!Object.keys(S.mem).filter(k => +k > 0).length)
     return `<div class="sect"><p class="eyebrow">Memory Verses</p><h2 class="big">No verses added yet.</h2>
       <p class="sm muted">Go to any chapter’s Cards page and tap Add to review.</p>
       <button class="btn pri" style="margin-top:12px" onclick="go('course')">Go to Course</button></div>`;
   if (!dl.length)
     return `<div class="sect"><p class="eyebrow">Memory Verses</p><h2 class="big">Nothing is due today.</h2>
-      <p class="sm muted">${Object.keys(S.mem).length} verses are in review.<br>Spaced review is not about doing it every day; it is <b>right when you are about to forget</b> - look at it again.</p></div>`;
+      <p class="sm muted">${Object.keys(S.mem).filter(k => +k > 0).length} verses are in review.<br>Spaced review is not about doing it every day; it is <b>right when you are about to forget</b> - look at it again.</p></div>`;
   const n = dl[0], m = meta(n), seed = Math.floor(Date.now() / DAY) + n;
   return `<div class="sect"><p class="eyebrow">Review · ${dl.length} left</p>
     <div class="card" style="border-color:var(--brass)">
@@ -6878,7 +6880,7 @@ function vMe(){
   return `<div class="sect"><p class="eyebrow">Me</p><h2 class="big">Progress and settings.</h2></div>
   <div class="card"><p class="eyebrow">Progress</p>
     <p style="margin:0 0 6px">Started <b>${startedCh()}</b> chapters · all eight stages done in <b>${doneCh()}</b></p>
-    <p class="sm muted" style="margin:0">${Object.keys(S.mem).length} verses in review · ${Object.keys(S.notes).filter(k => S.notes[k]).length} notes</p></div>
+    <p class="sm muted" style="margin:0">${Object.keys(S.mem).filter(k => +k > 0).length} verses in review · ${Object.keys(S.notes).filter(k => S.notes[k]).length} notes</p></div>
   <button class="chrow" onclick="try{ECO321.open()}catch(e){}"><span class="chn">🧩</span>
     <span style="flex:1"><b>More 321 apps</b><span class="s">Notes, devotions, life practice, theology — every 321 app in one place</span></span></button>
   <button class="chrow" onclick="go('me',0,'marks')"><span class="chn">✍</span>
@@ -14456,6 +14458,7 @@ function ttsRateSyncAll(){
 }
 </script>
 <script src="geobook321.js?v=geo1226"></script>
+<script src="mem321.en.js?v=men0101"></script>
 <script src="eco321.js?v=eco1231c"></script>
 <script>/* 生態系：從互動聖經用 #ch=N 連過來，直接打開那一章 */try{ECO321.arrive(function(n){try{if(n>=1&&typeof go==='function'&&D&&D.ch&&n<=D.ch.length)go('course',n);}catch(e){}});}catch(e){}</script>
 </body>

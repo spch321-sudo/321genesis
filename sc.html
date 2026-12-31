@@ -6090,7 +6090,7 @@ function memGrade(n, ok){
   r.due = Date.now() + (ok ? GAPS[r.box] : 0.4) * DAY;
   save();
 }
-const due = () => Object.keys(S.mem).filter(n => S.mem[n].due <= Date.now()).map(Number);
+const due = () => Object.keys(S.mem).filter(k => +k > 0).filter(n => S.mem[n].due <= Date.now()).map(Number);
 function blank(t, seed){
   const ch = [...t], idx = [];
   ch.forEach((c, i) => { if (/[\u4e00-\u9fa5]/.test(c)) idx.push(i); });
@@ -6781,7 +6781,7 @@ function vTools(){
   <button class="chrow" onclick="go('tools',0,'map')"><span class="chn">圖</span>
     <span style="flex:1"><b>全書地形圖</b><span class="s">四次墜落、四次恩典、一條收窄的線</span></span></button>
   <button class="chrow" onclick="go('tools',0,'review')"><span class="chn">憶</span>
-    <span style="flex:1"><b>金句複習</b><span class="s">${dl ? '今天有 ' + dl + ' 節到期' : '目前沒有到期的'}　·　共 ${Object.keys(S.mem).length} 節</span></span></button>
+    <span style="flex:1"><b>金句複習</b><span class="s">${dl ? '今天有 ' + dl + ' 節到期' : '目前沒有到期的'}　·　共 ${Object.keys(S.mem).filter(k => +k > 0).length} 節</span></span></button>
   <button class="chrow" onclick="go('tools',0,'safeall')"><span class="chn">✓</span>
     <span style="flex:1"><b>講台把關總覽</b><span class="s">五十章的失守清單，一次看完</span></span></button>`;
 }
@@ -6842,13 +6842,13 @@ function vSafeAll(){
 function vReview(){
   setTitle('金句複習', false);
   const dl = due();
-  if (!Object.keys(S.mem).length)
+  if (!Object.keys(S.mem).filter(k => +k > 0).length)
     return `<div class="sect"><p class="eyebrow">金句複習</p><h2 class="big">還沒有加入任何一節。</h2>
       <p class="sm muted">到任何一章的「卡片」頁，點「加入複習」。</p>
       <button class="btn pri" style="margin-top:12px" onclick="go('course')">去課程</button></div>`;
   if (!dl.length)
     return `<div class="sect"><p class="eyebrow">金句複習</p><h2 class="big">今天沒有到期的。</h2>
-      <p class="sm muted">共 ${Object.keys(S.mem).length} 節在複習中。<br>間隔複習的重點不是每天做，是<b>在快忘記的時候</b>再看一次。</p></div>`;
+      <p class="sm muted">共 ${Object.keys(S.mem).filter(k => +k > 0).length} 節在複習中。<br>間隔複習的重點不是每天做，是<b>在快忘記的時候</b>再看一次。</p></div>`;
   const n = dl[0], m = meta(n), seed = Math.floor(Date.now() / DAY) + n;
   return `<div class="sect"><p class="eyebrow">複習　剩 ${dl.length} 節</p>
     <div class="card" style="border-color:var(--brass)">
@@ -6870,7 +6870,7 @@ function vMe(){
   return `<div class="sect"><p class="eyebrow">我的</p><h2 class="big">進度與設定。</h2></div>
   <div class="card"><p class="eyebrow">進度</p>
     <p style="margin:0 0 6px">已開始 <b>${startedCh()}</b> 章　·　走完八步 <b>${doneCh()}</b> 章</p>
-    <p class="sm muted" style="margin:0">複習中 ${Object.keys(S.mem).length} 節　·　筆記 ${Object.keys(S.notes).filter(k => S.notes[k]).length} 則</p></div>
+    <p class="sm muted" style="margin:0">複習中 ${Object.keys(S.mem).filter(k => +k > 0).length} 節　·　筆記 ${Object.keys(S.notes).filter(k => S.notes[k]).length} 則</p></div>
   <button class="chrow" onclick="try{ECO321.open()}catch(e){}"><span class="chn">🧩</span>
     <span style="flex:1"><b>更多 321 App</b><span class="s">讲义、灵修、生活操练、神学……全部 321 App 都在这里</span></span></button>
   <button class="chrow" onclick="go('me',0,'marks')"><span class="chn">✍</span>
@@ -14387,7 +14387,7 @@ var PRON321 = (function () {
 </script>
 <script src="chat321.js?v=ch1225"></script>
 <script src="assess321.js?v=as1225r"></script>
-<script src="mem321.js?v=due1231"></script>
+<script src="mem321.js?v=men0101"></script>
 <script src="bgm321.js?v=bg1221h-sp1222"></script>
 <script id="RATE321">/* sp1222：語速改在手機端調整（playbackRate）；設定裡一改就立刻套到播放中的元素 */
 function ttsRateSyncAll(){

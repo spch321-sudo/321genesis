@@ -204,7 +204,7 @@ function memOn(n){
   memIds(n).forEach(id => { if (!r.cards[id]) r.cards[id] = { lv:0, due:memDay(1), n:0 }; });
   save(); toast('已加入複習，明天開始'); render();
 }
-function memGrade(id, g){   /* g：2 記得　1 模糊　0 忘了 */
+function memRate(id, g){   /* g：2 記得　1 模糊　0 忘了 */
   const c = memRoot().cards[id]; if (!c) return;
   c.n = (c.n || 0) + 1; c.last = memDay();
   if (g === 2){ c.due = memDay(MEM_IV[Math.min(c.lv, MEM_IV.length - 1)]); c.lv = Math.min(c.lv + 1, MEM_IV.length); }
@@ -332,7 +332,7 @@ function memPick(j){
 }
 function memAns(g){
   const id = MEM_Q[MEM_I];
-  if (!MEM_AGAIN[id]){ memGrade(id, g); MEM_ST.all++; if (g === 2) MEM_ST.ok++; if (g === 0){ MEM_AGAIN[id] = 1; MEM_Q.push(id); } }   /* 忘了的，這一輪最後再看一次（不重複計分） */
+  if (!MEM_AGAIN[id]){ memRate(id, g); MEM_ST.all++; if (g === 2) MEM_ST.ok++; if (g === 0){ MEM_AGAIN[id] = 1; MEM_Q.push(id); } }   /* 忘了的，這一輪最後再看一次（不重複計分） */
   MEM_I++; memDraw();
 }
 function memFinish(){
