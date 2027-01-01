@@ -6345,6 +6345,7 @@ function tglL(i, ref){ OPENL[i] = OPENL[i] ? 0 : 1; openV(ref); }
 
 /* ===== Course ===== */
 function vCourse(){
+  if (typeof asenIsFinal === 'function' && asenIsFinal(R.ch)) return asenFinal();
   if (!R.ch){
     setTitle('Course', false);
     let h = `<div class="sect"><p class="eyebrow">Fifty Lessons</p><h2 class="big">One sermon per chapter, right through the book.</h2></div>`;
@@ -6355,16 +6356,17 @@ function vCourse(){
         <span style="flex:1"><b>${esc(c.t)}</b><span class="s">${esc(c.sub)}</span>
         ${st ? `<span class="done">● ${st}/8 steps</span>` : ''}</span></button>`;
     });
+    if (typeof asenCourseRow === 'function') h += asenCourseRow();
     return h;
   }
   const n = R.ch, m = meta(n);
   setTitle('Genesis ' + n + ' ', false);
-  const tabs = [['card','Card'],['core','Core'],['group','Group'],['serm','Sermon'],['lesson','Lesson'],['prac','Practice'],['safe','Check'],['mem','Memory']];
+  const tabs = [['card','Card'],['core','Core'],['group','Group'],['serm','Sermon'],['lesson','Lesson'],['prac','Practice'],['safe','Check'],['self','Self-check'],['mem','Memory']];
   const cur = R.sub || 'card';
   let h = `<div class="sect"><p class="eyebrow">Chapter ${n} · ${esc(m.arc)} · Level ${esc(m.lv)}</p>
     <h2 class="big">${esc(m.t)}</h2><p class="sm muted" style="margin:-8px 0 14px">${esc(m.sub)}</p>
     <div class="row">${tabs.map(t => `<button class="pill ${cur === t[0] ? 'on' : ''}" onclick="go('course',${n},'${t[0]}')">${t[1]}</button>`).join('')}</div></div>`;
-  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe, mem:(typeof cMem === 'function' ? cMem : cCard) }[cur] || cCard)(n, m);
+  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe, self:(typeof asenTab === 'function' ? asenTab : cCard), mem:(typeof cMem === 'function' ? cMem : cCard) }[cur] || cCard)(n, m);
   if (cur === 'lesson' && typeof memTeaser === 'function') h += memTeaser(n);
   h += `<div class="hr"></div><div class="row">
     ${n > 1 ? `<button class="btn" onclick="go('course',${n - 1})">&lsaquo; Chapter ${n - 1}</button>` : ''}
@@ -13855,6 +13857,7 @@ var PRON321 = (function () {
       for (i = 0; i < ms.length; i++) if (!ms[i].paused && !ms[i].ended) return 'media';
       if (q('#gxs.on') || q('#gxsSub') || q('#gxsRv') || q('.gxsmask.on')) return 'studio';
       if (typeof SAGE321 !== 'undefined' && SAGE321.isBusy && SAGE321.isBusy()) return 'sage';
+      if (window.__recBusy) return 'rec';   /* no auto-update while a homework answer is being recorded */
       if (window.CR) { var cr = window.CR.role; if (typeof cr === 'function') { try { cr = cr.call(window.CR); } catch (e) { cr = ''; } } if (cr) return 'coread'; }
       if (window.CR321 && window.CR321.state && window.CR321.state.role) return 'coread';
       var a = document.activeElement;
@@ -14458,6 +14461,7 @@ function ttsRateSyncAll(){
 }
 </script>
 <script src="geobook321.js?v=geo1226"></script>
+<script src="assess321.en.js?v=as0102"></script>
 <script src="mem321.en.js?v=hg0101"></script>
 <script src="eco321.js?v=eco1231c"></script>
 <script>/* 生態系：從互動聖經用 #ch=N 連過來，直接打開那一章 */try{ECO321.arrive(function(n){try{if(n>=1&&typeof go==='function'&&D&&D.ch&&n<=D.ch.length)go('course',n);}catch(e){}});}catch(e){}</script>
