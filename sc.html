@@ -6117,7 +6117,11 @@ const plain = el => (el || $('#view')).innerText.slice(0, 3000);
 
 /* ===== 路由 ===== */
 let R = { tab:'today', ch:0, sub:'' };
-function go(tab, ch, sub){ R = { tab, ch: ch || 0, sub: sub || '' }; if (ch) { S.last = ch; save(); } render(); window.scrollTo(0, 0); }
+/* zf0102：「上次讀到的章」只記真正的章（全卷結業自評的路由代號 99／999 不記）。zfLast()：存檔裡記錯時，改回做過的最後一章（沒有就第 1 章）。 */
+function zfLast(){ let n = 1; try { CH.forEach(c => { const a = S.assess && S.assess.ch && S.assess.ch[c.n]; if ((S.steps && S.steps[c.n] && S.steps[c.n].length) || (a && (a.quiz || a.hwDone))) n = c.n; }); } catch(e){} return n; }
+/* zf0102：自評分頁。題庫的鍵 99 是全卷結業，不是第 99 章（篇）的題；這一章沒有題目時顯示說明。 */
+function zfSelf(n, m){ const h = (n === 99 || typeof cSelf !== 'function') ? '' : cSelf(n, m); return h || `<div class="card" id="zf-noself"><p class="muted" style="margin:0;line-height:1.7">這一章目前沒有測驗題。</p></div>`; }
+function go(tab, ch, sub){ R = { tab, ch: ch || 0, sub: sub || '' }; if (ch && meta(ch)) { S.last = ch; save(); } render(); window.scrollTo(0, 0); }
 /* 分頁由核心用事件委派綁；重繪之後也還有效 */
 $('#back').onclick = () => { if (R.ch) go(R.tab === 'text' ? 'text' : 'course'); else go('today'); };
 /* 頁首的 🔊：在講義那一頁，直接讀講義本文（不念卷名、提詞機與目錄） */
@@ -6339,7 +6343,7 @@ function tglL(i, ref){ OPENL[i] = OPENL[i] ? 0 : 1; openV(ref); }
 
 /* ===== 課程 ===== */
 function vCourse(){
-  if (R.ch === 99) return vSelfFinal();
+  if (R.ch === 999 || (R.ch === 99 && !meta(99))) return vSelfFinal();   /* zf0102：有真正第 99 章（篇）的卷，結業頁走 999 */
   if (!R.ch){
     setTitle('課程', false);
     let h = `<div class="sect"><p class="eyebrow">五十講</p><h2 class="big">一章一講，走完全卷。</h2></div>`;
@@ -6350,7 +6354,7 @@ function vCourse(){
         <span style="flex:1"><b>${esc(c.t)}</b><span class="s">${esc(c.sub)}</span>
         ${st ? `<span class="done">● ${st}/8 步</span>` : ''}</span></button>`;
     });
-    h += `<button class="chrow" onclick="go('course',99)"><span class="chn">✓</span><span style="flex:1"><b>全卷結業自評</b><span class="s">50章結業測驗與作業</span>${asRoot().ch[99] && asRoot().ch[99].quiz ? '<span class="done">● 已交卷</span>' : ''}</span></button>`;
+    h += `<button class="chrow" onclick="go('course',${meta(99) ? 999 : 99})"><span class="chn">✓</span><span style="flex:1"><b>全卷結業自評</b><span class="s">50章結業測驗與作業</span>${asRoot().ch[99] && asRoot().ch[99].quiz ? '<span class="done">● 已交卷</span>' : ''}</span></button>`;
     return h;
   }
   const n = R.ch, m = meta(n);
@@ -6360,7 +6364,7 @@ function vCourse(){
   let h = `<div class="sect"><p class="eyebrow">第 ${n} 章 · ${esc(m.arc)}　${esc(m.lv)}級</p>
     <h2 class="big">${esc(m.t)}</h2><p class="sm muted" style="margin:-8px 0 14px">${esc(m.sub)}</p>
     <div class="row">${tabs.map(t => `<button class="pill ${cur === t[0] ? 'on' : ''}" onclick="go('course',${n},'${t[0]}')">${t[1]}</button>`).join('')}</div></div>`;
-  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe, self:cSelf, mem:(typeof cMem === 'function' ? cMem : cCard) }[cur] || cCard)(n, m);
+  h += ({ card:cCard, core:cCore, group:cGroup, serm:cSerm, lesson:cLesson, prac:cPrac, safe:cSafe, self:zfSelf, mem:(typeof cMem === 'function' ? cMem : cCard) }[cur] || cCard)(n, m);
   if (cur === 'lesson' && typeof memTeaser === 'function') h += memTeaser(n);
   h += `<div class="hr"></div><div class="row">
     ${n > 1 ? `<button class="btn" onclick="go('course',${n - 1})">‹ 第${n - 1}章</button>` : ''}
@@ -11769,6 +11773,7 @@ function setTitle(t, showBrand){
   const b = $('#brand'); if (b) b.classList.toggle('hide', !showBrand);
 }
 function render(){
+  try { if (S.last && !meta(S.last)){ S.last = zfLast(); save(); } } catch(e){}   /* zf0102：存檔裡記錯的「上次讀到的章」（進過結業頁會記成 99）自動改回來 */
   try { window.__booted = true; } catch(e){}
   const v = { today:vToday, text:vText, course:vCourse, tools:vTools, me:vMe };
   let h;
@@ -13790,6 +13795,7 @@ var PRON321 = (function () {
       for (i = 0; i < ms.length; i++) if (!ms[i].paused && !ms[i].ended) return 'media';
       if (q('#gxs.on') || q('#gxsSub') || q('#gxsRv') || q('.gxsmask.on')) return 'studio';
       if (typeof SAGE321 !== 'undefined' && SAGE321.isBusy && SAGE321.isBusy()) return 'sage';
+      if (window.__recBusy) return 'rec';   /* 作業錄音中不自動更新 */
       if (window.CR) { var cr = window.CR.role; if (typeof cr === 'function') { try { cr = cr.call(window.CR); } catch (e) { cr = ''; } } if (cr) return 'coread'; }
       if (window.CR321 && window.CR321.state && window.CR321.state.role) return 'coread';
       var a = document.activeElement;
@@ -14386,8 +14392,8 @@ var PRON321 = (function () {
 })();
 </script>
 <script src="chat321.js?v=ch1225"></script>
-<script src="assess321.js?v=as1225r"></script>
-<script src="mem321.js?v=men0101"></script>
+<script src="assess321.js?v=zf0102"></script>
+<script src="mem321.js?v=zf0102"></script>
 <script src="bgm321.js?v=bg1221h-sp1222"></script>
 <script id="RATE321">/* sp1222：語速改在手機端調整（playbackRate）；設定裡一改就立刻套到播放中的元素 */
 function ttsRateSyncAll(){
