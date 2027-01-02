@@ -1793,7 +1793,8 @@ html[data-dark="1"] .xzm.user{color:#0E1412}
 }
 
 /* ── 語音選擇 ── */
-.vrow{display:flex;gap:8px}
+.vrow{display:flex;gap:8px;flex-wrap:wrap}
+.vrow .vpill{min-width:calc(50% - 4px)}
 .vpill{
   flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);
   border-radius:13px;padding:11px 6px;font:inherit;cursor:pointer;text-align:center;
@@ -5038,7 +5039,7 @@ const byCh = {}; Object.keys(BLK).forEach(c => byCh[+c] = BLK[c]);
 const cuvOf = ref => { const [c, v] = ref.split(':'); const t = D.txt[c]; return t ? (t[+v - 1] || '') : ''; };
 const blkCuv = b => { const t = D.txt[b.ch] || []; let h = '';
   for (let v = b.a; v <= b.z; v++) h += `<p><b>${v}</b>　${esc(t[v - 1] || '')}</p>`; return h; };
-const KEY = 'r321.v1.sc';
+const KEY = (function (n, o) { /* key321 */ try { if (!localStorage.getItem(n + '.mig')) { if (localStorage.getItem(n) === null) { const v = localStorage.getItem(o); if (v !== null) localStorage.setItem(n, v); } localStorage.setItem(n + '.mig', '1'); } } catch (e) { try { if (localStorage.getItem(n) === null && localStorage.getItem(o) !== null) return o; } catch (_) {} } return n; })('r321.genesis.v1.sc', 'r321.v1.sc');
 const DAY = 864e5, GAPS = [0, 1, 3, 7, 16, 35, 75];
 
 /* ═══════ 版面骨架（321-app-core · UI321）═══════ */
@@ -14392,8 +14393,8 @@ var PRON321 = (function () {
 })();
 </script>
 <script src="chat321.js?v=ch1225"></script>
-<script src="assess321.js?v=zf0102"></script>
-<script src="mem321.js?v=zf0102"></script>
+<script src="assess321.js?v=r30102"></script>
+<script src="mem321.js?v=r30102"></script>
 <script src="bgm321.js?v=bg1221h-sp1222"></script>
 <script id="RATE321">/* sp1222：語速改在手機端調整（playbackRate）；設定裡一改就立刻套到播放中的元素 */
 function ttsRateSyncAll(){
